@@ -10,12 +10,15 @@ const inputCls =
 export default function ConsultationDialog({ open, onClose }: Props) {
     const ref = useRef<HTMLDialogElement>(null);
     const [sent, setSent] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
+    const [error, setError] = useState("");
 
     useEffect(() => {
         const d = ref.current;
         if (!d) return;
         if (open && !d.open) {
             setSent(false);
+            setError("");
             d.showModal();
         }
         if (!open && d.open) d.close();
@@ -23,11 +26,36 @@ export default function ConsultationDialog({ open, onClose }: Props) {
 
     async function onSubmit(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
-        const data = Object.fromEntries(new FormData(e.currentTarget));
-        // TODO: send `data` to your API route, CRM or WhatsApp endpoint
-        // await fetch("/api/consultation", { method: "POST", body: JSON.stringify(data) });
-        console.log(data);
-        setSent(true);
+        setError("");
+        setSubmitting(true);
+        const raw = Object.fromEntries(new FormData(e.currentTarget));
+        try {
+            const res = await fetch("/api/consultation", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    fullName: String(raw.name ?? ""),
+                    phone: String(raw.phone ?? ""),
+                    email: String(raw.email ?? ""),
+                    propertyType: String(raw.project ?? ""),
+                    flexible: true,
+                    meetingFormat: "Phone Callback",
+                }),
+            });
+            const data = await res.json().catch(() => null);
+            if (!res.ok) {
+                throw new Error(data?.error || "Unable to send request right now.");
+            }
+            setSent(true);
+        } catch (err) {
+            setError(
+                err instanceof Error && err.message
+                    ? err.message
+                    : "Unable to send request. Please try again."
+            );
+        } finally {
+            setSubmitting(false);
+        }
     }
 
     return (
@@ -82,11 +110,17 @@ export default function ConsultationDialog({ open, onClose }: Props) {
                                 <option>Office or retail</option>
                             </select>
                         </label>
+                        {error && (
+                            <p role="alert" className="mt-3 text-xs font-normal text-red-700">
+                                {error}
+                            </p>
+                        )}
                         <button
                             type="submit"
-                            className="mt-5 bg-brass px-4.5 py-3 text-[13px] font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass"
+                            disabled={submitting}
+                            className="mt-5 bg-brass px-4.5 py-3 text-[13px] font-bold text-white disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass"
                         >
-                            Request my consultation
+                            {submitting ? "Sending..." : "Request my consultation"}
                         </button>
                     </form>
                 )}

@@ -14,9 +14,8 @@ import Link from "next/link";
 const CONSULTATION_HERO_BG =
   "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=2400&q=85";
 
-// Leave empty to run in demo mode (the form pretends to send).
-// TODO: set this to your real endpoint, e.g. "/api/consultation".
-const SUBMIT_ENDPOINT = "";
+// Consultation submission endpoint
+const SUBMIT_ENDPOINT = "/api/consultation";
 
 const PHONE_DISPLAY = "+971 52 193 4887";
 const PHONE_LINK = "tel:+971521934887";
@@ -117,32 +116,6 @@ function slotUnavailable(day: Day, time: string, now: Date) {
     if (h * 60 + m < nowMinutes + LEAD_MINUTES) return true;
   }
   return false;
-}
-
-// Builds a calendar file for the chosen slot (Dubai is UTC+4, so we convert to UTC).
-function buildIcs(iso: string, time: string, title: string, where: string) {
-  const [y, mo, d] = iso.split("-").map(Number);
-  const [h, m] = time.split(":").map(Number);
-  const start = new Date(Date.UTC(y, mo - 1, d, h - 4, m));
-  const end = new Date(start.getTime() + SESSION_MINUTES * 60000);
-  const stamp = (dt: Date) =>
-    `${dt.getUTCFullYear()}${pad2(dt.getUTCMonth() + 1)}${pad2(dt.getUTCDate())}T${pad2(
-      dt.getUTCHours()
-    )}${pad2(dt.getUTCMinutes())}00Z`;
-  return [
-    "BEGIN:VCALENDAR",
-    "VERSION:2.0",
-    "PRODID:-//RichMan Interiors//Consultation//EN",
-    "BEGIN:VEVENT",
-    `UID:${stamp(start)}-richman@consultation`,
-    `DTSTAMP:${stamp(new Date())}`,
-    `DTSTART:${stamp(start)}`,
-    `DTEND:${stamp(end)}`,
-    `SUMMARY:${title}`,
-    `LOCATION:${where}`,
-    "END:VEVENT",
-    "END:VCALENDAR",
-  ].join("\r\n");
 }
 
 const HERO_FACTS = [
@@ -373,6 +346,10 @@ export default function ConsultationPage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!propertyType) {
+      setError("Please select what you are planning in section (01).");
+      return;
+    }
     if (!flexible && (!date || !time)) {
       setError("Please choose a day and a time, or tick the flexible option.");
       return;
@@ -401,8 +378,8 @@ export default function ConsultationPage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
-        if (!res.ok) throw new Error("Request failed");
         const data = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(data?.error || "Request failed");
         setReference(data?.reference ?? makeReference());
       } else {
         // Demo mode: pretend to send.
@@ -410,8 +387,12 @@ export default function ConsultationPage() {
         setReference(makeReference());
       }
       setCompleted(true);
-    } catch {
-      setError(`Something went wrong. Please try again, or call us on ${PHONE_DISPLAY}.`);
+    } catch (err) {
+      const msg =
+        err instanceof Error && err.message && err.message !== "Request failed"
+          ? err.message
+          : "";
+      setError(msg || `Something went wrong. Please try again, or call us on ${PHONE_DISPLAY}.`);
     } finally {
       setSubmitting(false);
     }
@@ -426,22 +407,6 @@ export default function ConsultationPage() {
     setFlexible(false);
     setPropertyType("");
     setLocation("");
-  };
-
-  const downloadIcs = () => {
-    if (!date || !time) return;
-    const ics = buildIcs(
-      date,
-      time,
-      "Design consultation with RichMan Interiors",
-      formatInfo.id === "atelier" ? "RichMan Interiors, The Tower Plaza Hotel - Office 2004 & 2003A, Sheikh Zayed Rd, Dubai" : formatInfo.title
-    );
-    const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "richman-consultation.ics";
-    a.click();
-    URL.revokeObjectURL(url);
   };
 
   const primaryBtn =
@@ -578,12 +543,7 @@ export default function ConsultationPage() {
               </dl>
 
               <div className="mt-12 flex flex-wrap items-center gap-x-8 gap-y-5">
-                {!flexible && date && time && (
-                  <button type="button" onClick={downloadIcs} className={primaryBtn}>
-                    Add to calendar
-                  </button>
-                )}
-                <Link href="/" className={textBtn}>
+                <Link href="/" className={primaryBtn}>
                   Back to home
                 </Link>
                 <button type="button" onClick={reset} className={textBtn}>
@@ -605,14 +565,16 @@ export default function ConsultationPage() {
                   </legend>
 
                   <div className="mt-8 flex flex-wrap gap-2.5">
-                    {PROPERTY_TYPES.map((t, i) => (
+                    {PROPERTY_TYPES.map((t) => (
                       <Pill
                         key={t}
                         name="property"
                         value={t}
                         checked={propertyType === t}
-                        onChange={setPropertyType}
-                        required={i === 0}
+                        onChange={(v) => {
+                          setError("");
+                          setPropertyType(v);
+                        }}
                       >
                         {t}
                       </Pill>

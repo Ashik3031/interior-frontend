@@ -164,6 +164,7 @@ export default function ContactPage() {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const [dubaiTime, setDubaiTime] = useState("");
   const [openFaq, setOpenFaq] = useState<number | null>(null);
 
@@ -193,24 +194,43 @@ export default function ContactPage() {
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
     const { name, value } = e.target;
+    setSubmitError("");
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitError("");
     setIsSubmitting(true);
 
-    // Simulate swift submission
-    setTimeout(() => {
-      setIsSubmitting(false);
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(data?.error || "Unable to send your message right now.");
+      }
+
       setIsSubmitted(true);
       formTopRef.current?.scrollIntoView({ behavior: "smooth" });
       setTimeout(() => headingRef.current?.focus(), 250);
-    }, 700);
+    } catch (err) {
+      const msg =
+        err instanceof Error && err.message
+          ? err.message
+          : `Something went wrong. Please try again, or call us on ${PHONE_DISPLAY}.`;
+      setSubmitError(msg);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const resetForm = () => {
     setIsSubmitted(false);
+    setSubmitError("");
     setFormData({ fullName: "", email: "", phone: "", subject: "", message: "" });
     formTopRef.current?.scrollIntoView({ behavior: "smooth" });
   };
@@ -486,6 +506,12 @@ export default function ContactPage() {
                       className="w-full border-b border-deep-charcoal/35 bg-transparent py-3 font-sans text-base text-deep-charcoal font-medium placeholder:text-deep-charcoal/60 placeholder:font-normal focus:border-deep-charcoal focus:outline-none transition-colors resize-none"
                     />
                   </div>
+
+                  {submitError && (
+                    <p role="alert" className="font-sans text-sm text-red-700">
+                      {submitError}
+                    </p>
+                  )}
 
                   {/* Submit Button & Response Note */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 pt-4 border-t border-deep-charcoal/15">

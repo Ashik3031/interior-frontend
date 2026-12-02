@@ -431,6 +431,32 @@ export default function LiveChatConcierge() {
         setBookingData(updatedData);
         setCurrentStep("confirmed");
 
+        const clientEmail =
+          updatedData.email && updatedData.email !== "Not provided (WhatsApp preferred)"
+            ? updatedData.email
+            : "";
+
+        fetch("/api/consultation", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            source: "chat",
+            reference: refNumber,
+            propertyType: updatedData.service,
+            location: updatedData.location,
+            meetingFormat: updatedData.format,
+            flexible: updatedData.timing.startsWith("Flexible"),
+            preferredTimingText: updatedData.timing,
+            durationMinutes: 45,
+            fullName: updatedData.name,
+            phone: updatedData.phone,
+            email: clientEmail,
+            notes: updatedData.notes,
+          }),
+        }).catch((err) => {
+          console.error("Failed to send chat consultation email:", err);
+        });
+
         setMessages((prev) => [
           ...prev,
           {
