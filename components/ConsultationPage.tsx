@@ -1,8 +1,10 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { THANK_YOU_STORAGE_KEY } from "./ThankYouPage";
 
 /* ------------------------------------------------------------------ */
 /*  Content                                                            */
@@ -280,6 +282,7 @@ function makeReference() {
 /* ------------------------------------------------------------------ */
 
 export default function ConsultationPage() {
+  const router = useRouter();
   const [propertyType, setPropertyType] = useState("");
   const [location, setLocation] = useState("");
   const [format, setFormat] = useState("atelier");
@@ -295,12 +298,6 @@ export default function ConsultationPage() {
 
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [completed, setCompleted] = useState(false);
-  const [reference, setReference] = useState("");
-
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  const topRef = useRef<HTMLDivElement>(null);
-  const firstRender = useRef(true);
 
   // Build the calendar after mount so the server and browser agree.
   useEffect(() => {
@@ -308,17 +305,6 @@ export default function ConsultationPage() {
     setNow(n);
     setDays(buildDays(n));
   }, []);
-
-  // After sending, bring the confirmation into view and focus it.
-  useEffect(() => {
-    if (firstRender.current) {
-      firstRender.current = false;
-      return;
-    }
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    topRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-    headingRef.current?.focus({ preventScroll: true });
-  }, [completed]);
 
   const formatInfo = MEETING_FORMATS.find((f) => f.id === format) ?? MEETING_FORMATS[0];
   const selectedDay = days.find((d) => d.iso === date);
@@ -372,6 +358,7 @@ export default function ConsultationPage() {
         ...form,
       };
 
+      let refCode = makeReference();
       if (SUBMIT_ENDPOINT) {
         const res = await fetch(SUBMIT_ENDPOINT, {
           method: "POST",
@@ -380,13 +367,33 @@ export default function ConsultationPage() {
         });
         const data = await res.json().catch(() => null);
         if (!res.ok) throw new Error(data?.error || "Request failed");
-        setReference(data?.reference ?? makeReference());
+        refCode = data?.reference ?? refCode;
       } else {
         // Demo mode: pretend to send.
         await new Promise((r) => setTimeout(r, 900));
-        setReference(makeReference());
       }
-      setCompleted(true);
+
+      try {
+        window.sessionStorage.setItem(
+          THANK_YOU_STORAGE_KEY,
+          JSON.stringify({
+            type: "consultation",
+            reference: refCode,
+            fullName: form.fullName,
+            email: form.email,
+            phone: form.phone,
+            propertyType,
+            location: location || null,
+            meetingFormat: formatInfo.title,
+            whenLabel,
+            flexible,
+          })
+        );
+      } catch {
+        // Ignore storage write errors
+      }
+
+      router.push("/thank-you?type=consultation");
     } catch (err) {
       const msg =
         err instanceof Error && err.message && err.message !== "Request failed"
@@ -398,21 +405,8 @@ export default function ConsultationPage() {
     }
   };
 
-  const reset = () => {
-    setCompleted(false);
-    setForm({ fullName: "", email: "", phone: "", notes: "" });
-    setConsent(false);
-    setDate("");
-    setTime("");
-    setFlexible(false);
-    setPropertyType("");
-    setLocation("");
-  };
-
   const primaryBtn =
     "inline-flex items-center gap-3 rounded-full bg-deep-charcoal px-8 py-4 font-sans text-sm font-medium text-warm-ivory transition-colors duration-300 hover:bg-champagne-gold hover:text-deep-charcoal focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-champagne-gold disabled:opacity-50";
-  const textBtn =
-    "font-sans text-sm text-deep-charcoal/70 underline-offset-4 transition-colors hover:text-deep-charcoal hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-champagne-gold";
 
   return (
     <main className="bg-white text-deep-charcoal selection:bg-champagne-gold selection:text-deep-charcoal">
@@ -510,374 +504,332 @@ export default function ConsultationPage() {
         aria-label="Book your consultation"
         className="bg-white px-6 py-20 sm:px-10 lg:px-16 lg:py-32"
       >
-        <div ref={topRef} className="mx-auto max-w-[1400px] scroll-mt-28">
-          {completed ? (
-            /* ----- Confirmation ----- */
-            <div className="step-in mx-auto max-w-3xl">
-              <p className="font-sans text-sm text-champagne-gold">Request received</p>
-              <h2
-                ref={headingRef}
-                tabIndex={-1}
-                className="mt-4 font-serif text-5xl font-light uppercase leading-[1] tracking-tight outline-none sm:text-6xl lg:text-7xl"
-              >
-                Thank you{form.fullName ? `, ${form.fullName.split(" ")[0]}` : ""}.
-              </h2>
-              <p className="mt-8 max-w-xl font-sans text-base leading-relaxed text-deep-charcoal/75">
-                Your reference is{" "}
-                <strong className="font-semibold text-deep-charcoal">{reference}</strong>.{" "}
-                {flexible
-                  ? "We will call you within one working day to find a time that suits you."
-                  : "We will confirm your session by email or WhatsApp within one working day."}
-              </p>
+        <div className="mx-auto max-w-[1400px] scroll-mt-28">
+          <form
+            onSubmit={submit}
+            className="grid gap-16 lg:grid-cols-12 lg:gap-12"
+            noValidate={false}
+          >
+            <div className="space-y-20 lg:col-span-7">
+              {/* ----- 1. Project ----- */}
+              <fieldset>
+                <legend className="w-full">
+                  <SectionHeading no="01">What are you planning?</SectionHeading>
+                </legend>
 
-              <dl className="mt-12 border-b border-deep-charcoal/15">
-                <SummaryRow label="Project">
-                  {propertyType}
-                  {location && `, ${location}`}
-                </SummaryRow>
-                <SummaryRow label="Meeting">{formatInfo.title}</SummaryRow>
-                <SummaryRow label="When">{whenLabel}</SummaryRow>
-                <SummaryRow label="Contact">
-                  {form.fullName}, {form.phone}
-                </SummaryRow>
-              </dl>
+                <div className="mt-8 flex flex-wrap gap-2.5">
+                  {PROPERTY_TYPES.map((t) => (
+                    <Pill
+                      key={t}
+                      name="property"
+                      value={t}
+                      checked={propertyType === t}
+                      onChange={(v) => {
+                        setError("");
+                        setPropertyType(v);
+                      }}
+                    >
+                      {t}
+                    </Pill>
+                  ))}
+                </div>
 
-              <div className="mt-12 flex flex-wrap items-center gap-x-8 gap-y-5">
-                <Link href="/" className={primaryBtn}>
-                  Back to home
-                </Link>
-                <button type="button" onClick={reset} className={textBtn}>
-                  Request another consultation
-                </button>
-              </div>
-            </div>
-          ) : (
-            <form
-              onSubmit={submit}
-              className="grid gap-16 lg:grid-cols-12 lg:gap-12"
-              noValidate={false}
-            >
-              <div className="space-y-20 lg:col-span-7">
-                {/* ----- 1. Project ----- */}
-                <fieldset>
-                  <legend className="w-full">
-                    <SectionHeading no="01">What are you planning?</SectionHeading>
-                  </legend>
+                <div className="mt-10 max-w-sm">
+                  <Field id="location" label="Where is it? (optional)">
+                    <select
+                      id="location"
+                      value={location}
+                      onChange={(e) => setLocation(e.target.value)}
+                      className={`${fieldClass} cursor-pointer ${location ? "text-deep-charcoal" : "text-deep-charcoal/60"}`}
+                    >
+                      <option value="" className="text-deep-charcoal/60">Choose a community</option>
+                      {LOCATIONS.map((l) => (
+                        <option key={l} value={l} className="text-deep-charcoal bg-white py-1">
+                          {l}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                </div>
+              </fieldset>
 
-                  <div className="mt-8 flex flex-wrap gap-2.5">
-                    {PROPERTY_TYPES.map((t) => (
+              {/* ----- 2. Time ----- */}
+              <fieldset>
+                <legend className="w-full">
+                  <SectionHeading no="02">Pick a time</SectionHeading>
+                </legend>
+
+                {/* Format */}
+                <div className="mt-8">
+                  <p className="font-sans text-sm font-medium text-deep-charcoal/85">How would you like to meet?</p>
+                  <div className="mt-3 flex flex-wrap gap-2.5" role="radiogroup" aria-label="Meeting format">
+                    {MEETING_FORMATS.map((f) => (
                       <Pill
-                        key={t}
-                        name="property"
-                        value={t}
-                        checked={propertyType === t}
-                        onChange={(v) => {
-                          setError("");
-                          setPropertyType(v);
-                        }}
+                        key={f.id}
+                        name="format"
+                        value={f.id}
+                        checked={format === f.id}
+                        onChange={setFormat}
                       >
-                        {t}
+                        {f.title}
                       </Pill>
                     ))}
                   </div>
+                  <p className="mt-3 font-sans text-sm text-deep-charcoal/70">{formatInfo.desc}</p>
+                </div>
 
-                  <div className="mt-10 max-w-sm">
-                    <Field id="location" label="Where is it? (optional)">
-                      <select
-                        id="location"
-                        value={location}
-                        onChange={(e) => setLocation(e.target.value)}
-                        className={`${fieldClass} cursor-pointer ${location ? "text-deep-charcoal" : "text-deep-charcoal/60"}`}
-                      >
-                        <option value="" className="text-deep-charcoal/60">Choose a community</option>
-                        {LOCATIONS.map((l) => (
-                          <option key={l} value={l} className="text-deep-charcoal bg-white py-1">
-                            {l}
-                          </option>
-                        ))}
-                      </select>
-                    </Field>
-                  </div>
-                </fieldset>
-
-                {/* ----- 2. Time ----- */}
-                <fieldset>
-                  <legend className="w-full">
-                    <SectionHeading no="02">Pick a time</SectionHeading>
-                  </legend>
-
-                  {/* Format */}
-                  <div className="mt-8">
-                    <p className="font-sans text-sm font-medium text-deep-charcoal/85">How would you like to meet?</p>
-                    <div className="mt-3 flex flex-wrap gap-2.5" role="radiogroup" aria-label="Meeting format">
-                      {MEETING_FORMATS.map((f) => (
-                        <Pill
-                          key={f.id}
-                          name="format"
-                          value={f.id}
-                          checked={format === f.id}
-                          onChange={setFormat}
-                        >
-                          {f.title}
-                        </Pill>
-                      ))}
-                    </div>
-                    <p className="mt-3 font-sans text-sm text-deep-charcoal/70">{formatInfo.desc}</p>
-                  </div>
-
-                  {/* Day */}
-                  <div className="mt-10">
-                    <p className="font-sans text-sm font-medium text-deep-charcoal/85">Choose a day</p>
-                    {days.length === 0 ? (
-                      <p className="mt-3 font-sans text-sm text-deep-charcoal/55">Loading days...</p>
-                    ) : (
-                      <div
-                        role="radiogroup"
-                        aria-label="Day"
-                        className="scrollbar-none -mx-6 mt-3 flex snap-x gap-2 overflow-x-auto px-6 pb-2 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
-                      >
-                        {days.map((d) => {
-                          const on = date === d.iso;
-                          return (
-                            <label
-                              key={d.iso}
-                              className={`flex w-[4.75rem] shrink-0 snap-start flex-col items-center rounded-[4px] border py-3 text-center transition-colors duration-300 ${focusRing} ${d.open
-                                ? on
-                                  ? "cursor-pointer border-deep-charcoal bg-deep-charcoal text-warm-ivory font-medium shadow-sm"
-                                  : "cursor-pointer border-deep-charcoal/30 text-deep-charcoal hover:border-deep-charcoal bg-white/40"
-                                : "cursor-not-allowed border-deep-charcoal/15 text-deep-charcoal/40 bg-deep-charcoal/5"
-                                }`}
-                            >
-                              <input
-                                type="radio"
-                                name="day"
-                                value={d.iso}
-                                checked={on}
-                                disabled={!d.open}
-                                onChange={() => pickDay(d.iso)}
-                                className="sr-only"
-                              />
-                              <span className="font-sans text-xs">{d.weekday}</span>
-                              <span className="mt-1 font-serif text-2xl font-light leading-none">
-                                {d.day}
-                              </span>
-                              <span className="mt-1 font-sans text-xs opacity-70">
-                                {d.isToday ? "Today" : d.month}
-                              </span>
-                            </label>
-                          );
-                        })}
-                      </div>
-                    )}
-                    <p className="mt-2 font-sans text-xs text-deep-charcoal/60">
-                      Available 7 days a week, Sunday to Saturday.
-                    </p>
-                  </div>
-
-                  {/* Time */}
-                  <div className="mt-10" aria-live="polite">
-                    <p className="font-sans text-sm font-medium text-deep-charcoal/85">
-                      {selectedDay ? `Times on ${dayLabel}` : "Choose a day to see times"}
-                    </p>
-
-                    {selectedDay && now && (
-                      <div
-                        role="radiogroup"
-                        aria-label="Time"
-                        className="step-in mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4"
-                      >
-                        {SLOT_TIMES.map((t) => {
-                          const taken = slotUnavailable(selectedDay, t, now);
-                          const on = time === t;
-                          return (
-                            <label
-                              key={t}
-                              className={`rounded-[4px] border px-2 py-2.5 text-center font-sans text-sm tabular-nums transition-colors duration-300 ${focusRing} ${taken
-                                ? "cursor-not-allowed border-deep-charcoal/15 text-deep-charcoal/35 line-through bg-deep-charcoal/5"
-                                : on
-                                  ? "cursor-pointer border-deep-charcoal bg-deep-charcoal text-warm-ivory font-medium shadow-sm"
-                                  : "cursor-pointer border-deep-charcoal/30 text-deep-charcoal hover:border-deep-charcoal bg-white/40"
-                                }`}
-                            >
-                              <input
-                                type="radio"
-                                name="time"
-                                value={t}
-                                checked={on}
-                                disabled={taken}
-                                onChange={() => {
-                                  setError("");
-                                  setTime(t);
-                                }}
-                                className="sr-only"
-                              />
-                              {fmt12(t)}
-                            </label>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    <label className={`mt-6 flex cursor-pointer items-start gap-3 font-sans text-sm text-deep-charcoal/85 ${focusRing}`}>
-                      <input
-                        type="checkbox"
-                        checked={flexible}
-                        onChange={(e) => {
-                          setFlexible(e.target.checked);
-                          setError("");
-                        }}
-                        className="mt-0.5 h-4 w-4 shrink-0 accent-[#BE9B59]"
-                      />
-                      <span>None of these work? I am flexible, please call me to find a time.</span>
-                    </label>
-                  </div>
-                </fieldset>
-
-                {/* ----- 3. Details ----- */}
-                <fieldset>
-                  <legend className="w-full">
-                    <SectionHeading no="03">Your details</SectionHeading>
-                  </legend>
-
-                  <div className="mt-8 grid gap-10 sm:grid-cols-2">
-                    <Field id="fullName" label="Full name" required>
-                      <input
-                        type="text"
-                        id="fullName"
-                        name="fullName"
-                        required
-                        autoComplete="name"
-                        value={form.fullName}
-                        onChange={onField}
-                        placeholder="Tariq Al Mansoori"
-                        className={fieldClass}
-                      />
-                    </Field>
-                    <Field id="phone" label="Mobile or WhatsApp, with country code" required>
-                      <input
-                        type="tel"
-                        id="phone"
-                        name="phone"
-                        required
-                        autoComplete="tel"
-                        value={form.phone}
-                        onChange={onField}
-                        placeholder="+971 50 123 4567"
-                        className={fieldClass}
-                      />
-                    </Field>
-                  </div>
-
-                  <div className="mt-10">
-                    <Field id="email" label="Email" required>
-                      <input
-                        type="email"
-                        id="email"
-                        name="email"
-                        required
-                        autoComplete="email"
-                        value={form.email}
-                        onChange={onField}
-                        placeholder="you@example.com"
-                        className={fieldClass}
-                      />
-                    </Field>
-                  </div>
-
-                  <div className="mt-10">
-                    <Field id="notes" label="Anything else we should know? (optional)">
-                      <textarea
-                        id="notes"
-                        name="notes"
-                        rows={3}
-                        value={form.notes}
-                        onChange={onField}
-                        placeholder="Budget range, timing, the spaces you want designed, plans you already have..."
-                        className={`${fieldClass} resize-none`}
-                      />
-                    </Field>
-                  </div>
-
-                  <label className={`mt-10 flex cursor-pointer items-start gap-3 font-sans text-sm leading-relaxed text-deep-charcoal/85 ${focusRing}`}>
-                    <input
-                      type="checkbox"
-                      checked={consent}
-                      onChange={(e) => {
-                        setConsent(e.target.checked);
-                        setError("");
-                      }}
-                      className="mt-1 h-4 w-4 shrink-0 accent-[#BE9B59]"
-                    />
-                    <span>
-                      I agree that RichMan Interiors may contact me about this request. Your
-                      details are used only for this consultation (see our{" "}
-                      <Link href="/cookie-policy" className="underline underline-offset-4">
-                        privacy policy
-                      </Link>
-                      ).
-                    </span>
-                  </label>
-
-                  <p role="alert" className="mt-6 min-h-[1.5rem] font-sans text-sm text-red-700">
-                    {error}
-                  </p>
-
-                  <button type="submit" disabled={submitting} className={`${primaryBtn} mt-2`}>
-                    {submitting ? "Sending..." : "Request consultation"}
-                    {!submitting && (
-                      <svg
-                        aria-hidden
-                        viewBox="0 0 60 20"
-                        className="h-3 w-6"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.6"
-                      >
-                        <path d="M0 10h56M47 1l9 9-9 9" />
-                      </svg>
-                    )}
-                  </button>
-                </fieldset>
-              </div>
-
-              {/* ----- Your session (updates as you choose) ----- */}
-              <aside aria-label="Your session" className="lg:col-span-4 lg:col-start-9">
-                <div className="lg:sticky lg:top-28">
-                  <div className="rounded-[4px] bg-warm-ivory p-8">
-                    <p className="font-sans text-sm text-deep-charcoal/55">Your session</p>
-                    <p className="mt-3 font-serif text-3xl font-light leading-tight">
-                      {flexible
-                        ? "We will call you"
-                        : date && time
-                          ? `${dayLabel}`
-                          : "Pick a day and time"}
-                    </p>
-                    {!flexible && date && time && (
-                      <p className="mt-1 font-serif text-3xl font-light leading-tight text-champagne-gold">
-                        {fmt12(time)}
-                      </p>
-                    )}
-
-                    <dl className="mt-8 border-b border-deep-charcoal/15">
-                      <SummaryRow label="Meeting">{formatInfo.title}</SummaryRow>
-                      <SummaryRow label="Length">{SESSION_MINUTES} minutes, free</SummaryRow>
-                      {propertyType && <SummaryRow label="Project">{propertyType}</SummaryRow>}
-                    </dl>
-                  </div>
-
-                  <p className="mt-6 font-sans text-sm leading-relaxed text-deep-charcoal/60">
-                    Prefer to talk it through?{" "}
-                    <a
-                      href={PHONE_LINK}
-                      className="text-deep-charcoal underline underline-offset-4 transition-colors hover:text-champagne-gold"
+                {/* Day */}
+                <div className="mt-10">
+                  <p className="font-sans text-sm font-medium text-deep-charcoal/85">Choose a day</p>
+                  {days.length === 0 ? (
+                    <p className="mt-3 font-sans text-sm text-deep-charcoal/55">Loading days...</p>
+                  ) : (
+                    <div
+                      role="radiogroup"
+                      aria-label="Day"
+                      className="scrollbar-none -mx-6 mt-3 flex snap-x gap-2 overflow-x-auto px-6 pb-2 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
                     >
-                      {PHONE_DISPLAY}
-                    </a>
+                      {days.map((d) => {
+                        const on = date === d.iso;
+                        return (
+                          <label
+                            key={d.iso}
+                            className={`flex w-[4.75rem] shrink-0 snap-start flex-col items-center rounded-[4px] border py-3 text-center transition-colors duration-300 ${focusRing} ${d.open
+                              ? on
+                                ? "cursor-pointer border-deep-charcoal bg-deep-charcoal text-warm-ivory font-medium shadow-sm"
+                                : "cursor-pointer border-deep-charcoal/30 text-deep-charcoal hover:border-deep-charcoal bg-white/40"
+                              : "cursor-not-allowed border-deep-charcoal/15 text-deep-charcoal/40 bg-deep-charcoal/5"
+                              }`}
+                          >
+                            <input
+                              type="radio"
+                              name="day"
+                              value={d.iso}
+                              checked={on}
+                              disabled={!d.open}
+                              onChange={() => pickDay(d.iso)}
+                              className="sr-only"
+                            />
+                            <span className="font-sans text-xs">{d.weekday}</span>
+                            <span className="mt-1 font-serif text-2xl font-light leading-none">
+                              {d.day}
+                            </span>
+                            <span className="mt-1 font-sans text-xs opacity-70">
+                              {d.isToday ? "Today" : d.month}
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  )}
+                  <p className="mt-2 font-sans text-xs text-deep-charcoal/60">
+                    Available 7 days a week, Sunday to Saturday.
                   </p>
                 </div>
-              </aside>
-            </form>
-          )}
+
+                {/* Time */}
+                <div className="mt-10" aria-live="polite">
+                  <p className="font-sans text-sm font-medium text-deep-charcoal/85">
+                    {selectedDay ? `Times on ${dayLabel}` : "Choose a day to see times"}
+                  </p>
+
+                  {selectedDay && now && (
+                    <div
+                      role="radiogroup"
+                      aria-label="Time"
+                      className="step-in mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4"
+                    >
+                      {SLOT_TIMES.map((t) => {
+                        const taken = slotUnavailable(selectedDay, t, now);
+                        const on = time === t;
+                        return (
+                          <label
+                            key={t}
+                            className={`rounded-[4px] border px-2 py-2.5 text-center font-sans text-sm tabular-nums transition-colors duration-300 ${focusRing} ${taken
+                              ? "cursor-not-allowed border-deep-charcoal/15 text-deep-charcoal/35 line-through bg-deep-charcoal/5"
+                              : on
+                                ? "cursor-pointer border-deep-charcoal bg-deep-charcoal text-warm-ivory font-medium shadow-sm"
+                                : "cursor-pointer border-deep-charcoal/30 text-deep-charcoal hover:border-deep-charcoal bg-white/40"
+                              }`}
+                          >
+                            <input
+                              type="radio"
+                              name="time"
+                              value={t}
+                              checked={on}
+                              disabled={taken}
+                              onChange={() => {
+                                setError("");
+                                setTime(t);
+                              }}
+                              className="sr-only"
+                            />
+                            {fmt12(t)}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  <label className={`mt-6 flex cursor-pointer items-start gap-3 font-sans text-sm text-deep-charcoal/85 ${focusRing}`}>
+                    <input
+                      type="checkbox"
+                      checked={flexible}
+                      onChange={(e) => {
+                        setFlexible(e.target.checked);
+                        setError("");
+                      }}
+                      className="mt-0.5 h-4 w-4 shrink-0 accent-[#BE9B59]"
+                    />
+                    <span>None of these work? I am flexible, please call me to find a time.</span>
+                  </label>
+                </div>
+              </fieldset>
+
+              {/* ----- 3. Details ----- */}
+              <fieldset>
+                <legend className="w-full">
+                  <SectionHeading no="03">Your details</SectionHeading>
+                </legend>
+
+                <div className="mt-8 grid gap-10 sm:grid-cols-2">
+                  <Field id="fullName" label="Full name" required>
+                    <input
+                      type="text"
+                      id="fullName"
+                      name="fullName"
+                      required
+                      autoComplete="name"
+                      value={form.fullName}
+                      onChange={onField}
+                      placeholder="Tariq Al Mansoori"
+                      className={fieldClass}
+                    />
+                  </Field>
+                  <Field id="phone" label="Mobile or WhatsApp, with country code" required>
+                    <input
+                      type="tel"
+                      id="phone"
+                      name="phone"
+                      required
+                      autoComplete="tel"
+                      value={form.phone}
+                      onChange={onField}
+                      placeholder="+971 50 123 4567"
+                      className={fieldClass}
+                    />
+                  </Field>
+                </div>
+
+                <div className="mt-10">
+                  <Field id="email" label="Email" required>
+                    <input
+                      type="email"
+                      id="email"
+                      name="email"
+                      required
+                      autoComplete="email"
+                      value={form.email}
+                      onChange={onField}
+                      placeholder="you@example.com"
+                      className={fieldClass}
+                    />
+                  </Field>
+                </div>
+
+                <div className="mt-10">
+                  <Field id="notes" label="Anything else we should know? (optional)">
+                    <textarea
+                      id="notes"
+                      name="notes"
+                      rows={3}
+                      value={form.notes}
+                      onChange={onField}
+                      placeholder="Budget range, timing, the spaces you want designed, plans you already have..."
+                      className={`${fieldClass} resize-none`}
+                    />
+                  </Field>
+                </div>
+
+                <label className={`mt-10 flex cursor-pointer items-start gap-3 font-sans text-sm leading-relaxed text-deep-charcoal/85 ${focusRing}`}>
+                  <input
+                    type="checkbox"
+                    checked={consent}
+                    onChange={(e) => {
+                      setConsent(e.target.checked);
+                      setError("");
+                    }}
+                    className="mt-1 h-4 w-4 shrink-0 accent-[#BE9B59]"
+                  />
+                  <span>
+                    I agree that RichMan Interiors may contact me about this request. Your
+                    details are used only for this consultation (see our{" "}
+                    <Link href="/cookie-policy" className="underline underline-offset-4">
+                      privacy policy
+                    </Link>
+                    ).
+                  </span>
+                </label>
+
+                <p role="alert" className="mt-6 min-h-[1.5rem] font-sans text-sm text-red-700">
+                  {error}
+                </p>
+
+                <button type="submit" disabled={submitting} className={`${primaryBtn} mt-2`}>
+                  {submitting ? "Sending..." : "Request consultation"}
+                  {!submitting && (
+                    <svg
+                      aria-hidden
+                      viewBox="0 0 60 20"
+                      className="h-3 w-6"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                    >
+                      <path d="M0 10h56M47 1l9 9-9 9" />
+                    </svg>
+                  )}
+                </button>
+              </fieldset>
+            </div>
+
+            {/* ----- Your session (updates as you choose) ----- */}
+            <aside aria-label="Your session" className="lg:col-span-4 lg:col-start-9">
+              <div className="lg:sticky lg:top-28">
+                <div className="rounded-[4px] bg-warm-ivory p-8">
+                  <p className="font-sans text-sm text-deep-charcoal/55">Your session</p>
+                  <p className="mt-3 font-serif text-3xl font-light leading-tight">
+                    {flexible
+                      ? "We will call you"
+                      : date && time
+                        ? `${dayLabel}`
+                        : "Pick a day and time"}
+                  </p>
+                  {!flexible && date && time && (
+                    <p className="mt-1 font-serif text-3xl font-light leading-tight text-champagne-gold">
+                      {fmt12(time)}
+                    </p>
+                  )}
+
+                  <dl className="mt-8 border-b border-deep-charcoal/15">
+                    <SummaryRow label="Meeting">{formatInfo.title}</SummaryRow>
+                    <SummaryRow label="Length">{SESSION_MINUTES} minutes, free</SummaryRow>
+                    {propertyType && <SummaryRow label="Project">{propertyType}</SummaryRow>}
+                  </dl>
+                </div>
+
+                <p className="mt-6 font-sans text-sm leading-relaxed text-deep-charcoal/60">
+                  Prefer to talk it through?{" "}
+                  <a
+                    href={PHONE_LINK}
+                    className="text-deep-charcoal underline underline-offset-4 transition-colors hover:text-champagne-gold"
+                  >
+                    {PHONE_DISPLAY}
+                  </a>
+                </p>
+              </div>
+            </aside>
+          </form>
         </div>
       </section>
 

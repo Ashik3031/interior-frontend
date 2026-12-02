@@ -1,8 +1,10 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { THANK_YOU_STORAGE_KEY } from "./ThankYouPage";
 
 /* ------------------------------------------------------------------ */
 /*  Content & Configuration                                           */
@@ -119,21 +121,6 @@ const FAQS = [
 /*  Form Helper Components                                            */
 /* ------------------------------------------------------------------ */
 
-function SummaryRow({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex items-baseline justify-between gap-4 border-t border-deep-charcoal/15 py-3.5 font-sans text-sm">
-      <dt className="text-deep-charcoal/50">{label}</dt>
-      <dd className="text-right font-medium text-deep-charcoal">{children}</dd>
-    </div>
-  );
-}
-
 function Arrow() {
   return (
     <svg
@@ -154,6 +141,7 @@ function Arrow() {
 /* ------------------------------------------------------------------ */
 
 export default function ContactPage() {
+  const router = useRouter();
   const [activeStudio, setActiveStudio] = useState<string>("tower-plaza");
   const [formData, setFormData] = useState({
     fullName: "",
@@ -163,13 +151,9 @@ export default function ContactPage() {
     message: "",
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSubmitted, setIsSubmitted] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [dubaiTime, setDubaiTime] = useState("");
   const [openFaq, setOpenFaq] = useState<number | null>(null);
-
-  const formTopRef = useRef<HTMLDivElement>(null);
-  const headingRef = useRef<HTMLHeadingElement>(null);
 
   // Live Dubai Time Clock (GST / GMT+4)
   useEffect(() => {
@@ -214,9 +198,22 @@ export default function ContactPage() {
         throw new Error(data?.error || "Unable to send your message right now.");
       }
 
-      setIsSubmitted(true);
-      formTopRef.current?.scrollIntoView({ behavior: "smooth" });
-      setTimeout(() => headingRef.current?.focus(), 250);
+      try {
+        window.sessionStorage.setItem(
+          THANK_YOU_STORAGE_KEY,
+          JSON.stringify({
+            type: "contact",
+            fullName: formData.fullName,
+            email: formData.email,
+            phone: formData.phone,
+            subject: formData.subject,
+          })
+        );
+      } catch {
+        // Ignore storage write errors
+      }
+
+      router.push("/thank-you?type=contact");
     } catch (err) {
       const msg =
         err instanceof Error && err.message
@@ -228,19 +225,10 @@ export default function ContactPage() {
     }
   };
 
-  const resetForm = () => {
-    setIsSubmitted(false);
-    setSubmitError("");
-    setFormData({ fullName: "", email: "", phone: "", subject: "", message: "" });
-    formTopRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
-
   const currentStudio = STUDIOS.find((s) => s.id === activeStudio) || STUDIOS[0];
 
   const primaryBtn =
     "inline-flex items-center gap-3 rounded-full bg-deep-charcoal px-8 py-4 font-sans text-sm font-medium text-warm-ivory transition-colors duration-300 hover:bg-champagne-gold hover:text-deep-charcoal focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-champagne-gold disabled:opacity-50 cursor-pointer";
-  const backBtn =
-    "font-sans text-sm text-deep-charcoal/70 underline-offset-4 transition-colors hover:text-deep-charcoal hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-champagne-gold cursor-pointer";
 
   return (
     <main className="bg-white text-deep-charcoal selection:bg-champagne-gold selection:text-deep-charcoal">
@@ -364,329 +352,296 @@ export default function ContactPage() {
         aria-label="Direct inquiry console"
         className="bg-white px-6 py-20 sm:px-10 lg:px-16 lg:py-32"
       >
-        <div ref={formTopRef} className="mx-auto max-w-[1400px] scroll-mt-28">
-          {isSubmitted ? (
-            /* ----- Confirmation Message ----- */
-            <div className="step-in mx-auto max-w-xl py-6">
-              <p className="font-sans text-sm text-champagne-gold">Message sent</p>
-              <h2
-                ref={headingRef}
-                tabIndex={-1}
-                className="mt-4 font-serif text-4xl font-light uppercase leading-[1] tracking-tight outline-none sm:text-5xl"
-              >
-                Thank you{formData.fullName ? `, ${formData.fullName.split(" ")[0]}` : ""}.
-              </h2>
-              <p className="mt-6 font-sans text-base leading-relaxed text-deep-charcoal/75">
-                We have received your message. A member of our concierge team will reach out to you within four business hours.
-              </p>
-
-              <dl className="mt-8 border-b border-deep-charcoal/15">
-                <SummaryRow label="Name">{formData.fullName}</SummaryRow>
-                <SummaryRow label="Email">{formData.email}</SummaryRow>
-                {formData.phone && <SummaryRow label="Phone">{formData.phone}</SummaryRow>}
-                {formData.subject && <SummaryRow label="Subject">{formData.subject}</SummaryRow>}
-              </dl>
-
-              <div className="mt-10 flex flex-wrap items-center gap-6">
-                <button type="button" onClick={resetForm} className={primaryBtn}>
-                  Send another message
-                </button>
-                <Link href="/" className={backBtn}>
-                  Return to home
-                </Link>
+        <div className="mx-auto max-w-[1400px] scroll-mt-28">
+          <div className="grid gap-16 lg:grid-cols-12 lg:gap-16 items-start">
+            {/* ----- Form Column (7 cols) - CLEAN & SIMPLE ----- */}
+            <div className="lg:col-span-7">
+              <div className="border-b border-deep-charcoal/15 pb-8 mb-8">
+                <h2 className="font-serif text-4xl font-light leading-[1.05] tracking-tight sm:text-5xl">
+                  Send us a message
+                </h2>
+                <p className="mt-3 font-sans text-base text-deep-charcoal/65">
+                  Have a project in mind or an inquiry for our team? Leave your details below and we will be in touch shortly.
+                </p>
               </div>
-            </div>
-          ) : (
-            <div className="grid gap-16 lg:grid-cols-12 lg:gap-16 items-start">
-              {/* ----- Form Column (7 cols) - CLEAN & SIMPLE ----- */}
-              <div className="lg:col-span-7">
-                <div className="border-b border-deep-charcoal/15 pb-8 mb-8">
-                  <h2 className="font-serif text-4xl font-light leading-[1.05] tracking-tight sm:text-5xl">
-                    Send us a message
-                  </h2>
-                  <p className="mt-3 font-sans text-base text-deep-charcoal/65">
-                    Have a project in mind or an inquiry for our team? Leave your details below and we will be in touch shortly.
-                  </p>
-                </div>
 
-                <form onSubmit={handleSubmit} className="space-y-8">
-                  <div className="grid gap-8 sm:grid-cols-2">
-                    <div>
-                      <label
-                        htmlFor="fullName"
-                        className="block font-sans text-xs uppercase tracking-wider text-deep-charcoal/80 font-medium mb-2"
-                      >
-                        Your Name <span className="text-champagne-gold">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        id="fullName"
-                        name="fullName"
-                        required
-                        value={formData.fullName}
-                        onChange={handleInputChange}
-                        placeholder="Your full name"
-                        className="w-full border-b border-deep-charcoal/35 bg-transparent py-3 font-sans text-base text-deep-charcoal font-medium placeholder:text-deep-charcoal/60 placeholder:font-normal focus:border-deep-charcoal focus:outline-none transition-colors"
-                      />
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="email"
-                        className="block font-sans text-xs uppercase tracking-wider text-deep-charcoal/80 font-medium mb-2"
-                      >
-                        Email Address <span className="text-champagne-gold">*</span>
-                      </label>
-                      <input
-                        type="email"
-                        id="email"
-                        name="email"
-                        required
-                        value={formData.email}
-                        onChange={handleInputChange}
-                        placeholder="name@domain.com"
-                        className="w-full border-b border-deep-charcoal/35 bg-transparent py-3 font-sans text-base text-deep-charcoal font-medium placeholder:text-deep-charcoal/60 placeholder:font-normal focus:border-deep-charcoal focus:outline-none transition-colors"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid gap-8 sm:grid-cols-2">
-                    <div>
-                      <label
-                        htmlFor="phone"
-                        className="block font-sans text-xs uppercase tracking-wider text-deep-charcoal/80 font-medium mb-2"
-                      >
-                        Phone / WhatsApp
-                      </label>
-                      <input
-                        type="tel"
-                        id="phone"
-                        name="phone"
-                        value={formData.phone}
-                        onChange={handleInputChange}
-                        placeholder="+971 50 000 0000"
-                        className="w-full border-b border-deep-charcoal/35 bg-transparent py-3 font-sans text-base text-deep-charcoal font-medium placeholder:text-deep-charcoal/60 placeholder:font-normal focus:border-deep-charcoal focus:outline-none transition-colors"
-                      />
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="subject"
-                        className="block font-sans text-xs uppercase tracking-wider text-deep-charcoal/80 font-medium mb-2"
-                      >
-                        Subject
-                      </label>
-                      <input
-                        type="text"
-                        id="subject"
-                        name="subject"
-                        value={formData.subject}
-                        onChange={handleInputChange}
-                        placeholder="e.g. Villa Renovation, Atelier Tour"
-                        className="w-full border-b border-deep-charcoal/35 bg-transparent py-3 font-sans text-base text-deep-charcoal font-medium placeholder:text-deep-charcoal/60 placeholder:font-normal focus:border-deep-charcoal focus:outline-none transition-colors"
-                      />
-                    </div>
+              <form onSubmit={handleSubmit} className="space-y-8">
+                <div className="grid gap-8 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="fullName"
+                      className="block font-sans text-xs uppercase tracking-wider text-deep-charcoal/80 font-medium mb-2"
+                    >
+                      Your Name <span className="text-champagne-gold">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      id="fullName"
+                      name="fullName"
+                      required
+                      value={formData.fullName}
+                      onChange={handleInputChange}
+                      placeholder="Your full name"
+                      className="w-full border-b border-deep-charcoal/35 bg-transparent py-3 font-sans text-base text-deep-charcoal font-medium placeholder:text-deep-charcoal/60 placeholder:font-normal focus:border-deep-charcoal focus:outline-none transition-colors"
+                    />
                   </div>
 
                   <div>
                     <label
-                      htmlFor="message"
+                      htmlFor="email"
                       className="block font-sans text-xs uppercase tracking-wider text-deep-charcoal/80 font-medium mb-2"
                     >
-                      Message <span className="text-champagne-gold">*</span>
+                      Email Address <span className="text-champagne-gold">*</span>
                     </label>
-                    <textarea
-                      id="message"
-                      name="message"
+                    <input
+                      type="email"
+                      id="email"
+                      name="email"
                       required
-                      rows={5}
-                      value={formData.message}
+                      value={formData.email}
                       onChange={handleInputChange}
-                      placeholder="Tell us about your project, space, or question..."
-                      className="w-full border-b border-deep-charcoal/35 bg-transparent py-3 font-sans text-base text-deep-charcoal font-medium placeholder:text-deep-charcoal/60 placeholder:font-normal focus:border-deep-charcoal focus:outline-none transition-colors resize-none"
+                      placeholder="name@domain.com"
+                      className="w-full border-b border-deep-charcoal/35 bg-transparent py-3 font-sans text-base text-deep-charcoal font-medium placeholder:text-deep-charcoal/60 placeholder:font-normal focus:border-deep-charcoal focus:outline-none transition-colors"
                     />
-                  </div>
-
-                  {submitError && (
-                    <p role="alert" className="font-sans text-sm text-red-700">
-                      {submitError}
-                    </p>
-                  )}
-
-                  {/* Submit Button & Response Note */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 pt-4 border-t border-deep-charcoal/15">
-                    <button type="submit" disabled={isSubmitting} className={primaryBtn}>
-                      {isSubmitting ? (
-                        <span>Sending message...</span>
-                      ) : (
-                        <>
-                          <span>Send message</span>
-                          <Arrow />
-                        </>
-                      )}
-                    </button>
-
-                    <div className="flex items-center gap-2 text-xs font-sans text-deep-charcoal/50">
-                      <span className="text-champagne-gold">✓</span>
-                      <span>Replies within 4 business hours</span>
-                    </div>
-                  </div>
-                </form>
-              </div>
-
-              {/* ----- Sticky Concierge Sidebar (5 cols) ----- */}
-              <aside className="lg:col-span-5 lg:sticky lg:top-32">
-                <div className="rounded-2xl border border-deep-charcoal/15 bg-warm-ivory/60 p-8 sm:p-10">
-                  {/* Live Dubai Time Header */}
-                  <div className="flex items-center justify-between border-b border-deep-charcoal/15 pb-6">
-                    <div>
-                      <span className="block font-sans text-xs uppercase tracking-wider text-deep-charcoal/50">
-                        Atelier Local Time
-                      </span>
-                      <p className="mt-1 font-serif text-2xl text-deep-charcoal">
-                        Dubai, UAE (GMT+4)
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <span className="inline-flex items-center gap-2 rounded-full bg-champagne-gold/20 px-3 py-1 font-sans text-xs font-semibold text-deep-charcoal">
-                        <span className="h-1.5 w-1.5 rounded-full bg-champagne-gold animate-pulse" />
-                        {dubaiTime || "Active"}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Studio Photo */}
-                  <div className="relative mt-6 aspect-[16/10] overflow-hidden rounded-xl border border-deep-charcoal/10">
-                    <Image
-                      src={currentStudio.image}
-                      alt={currentStudio.name}
-                      fill
-                      sizes="(max-width: 1024px) 100vw, 40vw"
-                      className="object-cover transition-transform duration-700 hover:scale-105"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-                    <div className="absolute bottom-4 left-4 right-4 text-white">
-                      <span className="block font-sans text-[10px] uppercase tracking-widest text-champagne-gold font-semibold">
-                        {currentStudio.badge}
-                      </span>
-                      <p className="font-serif text-lg leading-tight mt-0.5">
-                        {currentStudio.name}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Studio Switcher Tabs - only if multiple studios */}
-                  {STUDIOS.length > 1 && (
-                    <div className="mt-6 flex gap-1.5 border-b border-deep-charcoal/15 pb-4 overflow-x-auto">
-                      {STUDIOS.map((s) => (
-                        <button
-                          key={s.id}
-                          type="button"
-                          onClick={() => setActiveStudio(s.id)}
-                          className={`rounded-full px-3.5 py-1.5 font-sans text-xs transition-colors duration-200 cursor-pointer whitespace-nowrap ${s.id === activeStudio
-                            ? "bg-deep-charcoal text-warm-ivory"
-                            : "bg-white/80 text-deep-charcoal/70 hover:bg-white hover:text-deep-charcoal"
-                            }`}
-                        >
-                          {s.district}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Active Studio Details */}
-                  <div className="mt-6 space-y-4 font-sans text-sm text-deep-charcoal/80">
-                    <div>
-                      <dt className="text-xs uppercase tracking-wider text-deep-charcoal/50">Address</dt>
-                      <dd className="mt-1 font-medium text-deep-charcoal">{currentStudio.address}</dd>
-                    </div>
-
-                    <div>
-                      <dt className="text-xs uppercase tracking-wider text-deep-charcoal/50">Hours</dt>
-                      <dd className="mt-1">{currentStudio.hours}</dd>
-                    </div>
-
-                    <div>
-                      <dt className="text-xs uppercase tracking-wider text-deep-charcoal/50">Valet &amp; Parking</dt>
-                      <dd className="mt-1 leading-relaxed">{currentStudio.valet}</dd>
-                    </div>
-
-                    <div className="pt-2 border-t border-deep-charcoal/15 flex items-center justify-between text-xs">
-                      <a
-                        href={currentStudio.mapUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                          currentStudio.mapQuery
-                        )}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 font-semibold text-deep-charcoal hover:text-champagne-gold transition-colors"
-                      >
-                        <span>Open in Google Maps</span>
-                        <span aria-hidden="true">&rarr;</span>
-                      </a>
-
-                      <a
-                        href={PHONE_LINK}
-                        className="font-semibold text-deep-charcoal hover:text-champagne-gold transition-colors"
-                      >
-                        {currentStudio.phone}
-                      </a>
-                    </div>
-                  </div>
-
-                  {/* Digital & Social Channels */}
-                  <div className="mt-6 pt-6 border-t border-deep-charcoal/15">
-                    <span className="block font-sans text-xs uppercase tracking-wider text-deep-charcoal/50 mb-3">
-                      Follow our Atelier
-                    </span>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <a
-                        href="https://www.instagram.com/richmaninteriorsuae/"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-full border border-deep-charcoal/20 bg-white/60 px-3 py-1.5 font-sans text-xs font-medium text-deep-charcoal transition-colors hover:border-champagne-gold hover:text-champagne-gold hover:bg-white"
-                      >
-                        Instagram &rarr;
-                      </a>
-                      <a
-                        href="https://www.facebook.com/richmaninterior/"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-full border border-deep-charcoal/20 bg-white/60 px-3 py-1.5 font-sans text-xs font-medium text-deep-charcoal transition-colors hover:border-champagne-gold hover:text-champagne-gold hover:bg-white"
-                      >
-                        Facebook &rarr;
-                      </a>
-                      <a
-                        href="https://www.youtube.com/@RichmanInterior"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-full border border-deep-charcoal/20 bg-white/60 px-3 py-1.5 font-sans text-xs font-medium text-deep-charcoal transition-colors hover:border-champagne-gold hover:text-champagne-gold hover:bg-white"
-                      >
-                        YouTube &rarr;
-                      </a>
-                    </div>
-                  </div>
-
-                  {/* Quick consultation promo */}
-                  <div className="mt-8 rounded-xl bg-white p-5 border border-deep-charcoal/10 flex items-center justify-between">
-                    <div>
-                      <p className="font-serif text-base text-deep-charcoal font-medium">
-                        Looking for a 45-min design review?
-                      </p>
-                      <p className="font-sans text-xs text-deep-charcoal/60 mt-0.5">
-                        Free session with a senior designer
-                      </p>
-                    </div>
-                    <Link
-                      href="/consultation"
-                      className="shrink-0 rounded-full bg-deep-charcoal px-4 py-2 font-sans text-xs font-medium text-warm-ivory transition-colors hover:bg-champagne-gold hover:text-deep-charcoal"
-                    >
-                      Book Session
-                    </Link>
                   </div>
                 </div>
-              </aside>
+
+                <div className="grid gap-8 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="phone"
+                      className="block font-sans text-xs uppercase tracking-wider text-deep-charcoal/80 font-medium mb-2"
+                    >
+                      Phone / WhatsApp
+                    </label>
+                    <input
+                      type="tel"
+                      id="phone"
+                      name="phone"
+                      value={formData.phone}
+                      onChange={handleInputChange}
+                      placeholder="+971 50 000 0000"
+                      className="w-full border-b border-deep-charcoal/35 bg-transparent py-3 font-sans text-base text-deep-charcoal font-medium placeholder:text-deep-charcoal/60 placeholder:font-normal focus:border-deep-charcoal focus:outline-none transition-colors"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="subject"
+                      className="block font-sans text-xs uppercase tracking-wider text-deep-charcoal/80 font-medium mb-2"
+                    >
+                      Subject
+                    </label>
+                    <input
+                      type="text"
+                      id="subject"
+                      name="subject"
+                      value={formData.subject}
+                      onChange={handleInputChange}
+                      placeholder="e.g. Villa Renovation, Atelier Tour"
+                      className="w-full border-b border-deep-charcoal/35 bg-transparent py-3 font-sans text-base text-deep-charcoal font-medium placeholder:text-deep-charcoal/60 placeholder:font-normal focus:border-deep-charcoal focus:outline-none transition-colors"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="message"
+                    className="block font-sans text-xs uppercase tracking-wider text-deep-charcoal/80 font-medium mb-2"
+                  >
+                    Message <span className="text-champagne-gold">*</span>
+                  </label>
+                  <textarea
+                    id="message"
+                    name="message"
+                    required
+                    rows={5}
+                    value={formData.message}
+                    onChange={handleInputChange}
+                    placeholder="Tell us about your project, space, or question..."
+                    className="w-full border-b border-deep-charcoal/35 bg-transparent py-3 font-sans text-base text-deep-charcoal font-medium placeholder:text-deep-charcoal/60 placeholder:font-normal focus:border-deep-charcoal focus:outline-none transition-colors resize-none"
+                  />
+                </div>
+
+                {submitError && (
+                  <p role="alert" className="font-sans text-sm text-red-700">
+                    {submitError}
+                  </p>
+                )}
+
+                {/* Submit Button & Response Note */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 pt-4 border-t border-deep-charcoal/15">
+                  <button type="submit" disabled={isSubmitting} className={primaryBtn}>
+                    {isSubmitting ? (
+                      <span>Sending message...</span>
+                    ) : (
+                      <>
+                        <span>Send message</span>
+                        <Arrow />
+                      </>
+                    )}
+                  </button>
+
+                  <div className="flex items-center gap-2 text-xs font-sans text-deep-charcoal/50">
+                    <span className="text-champagne-gold">✓</span>
+                    <span>Replies within 4 business hours</span>
+                  </div>
+                </div>
+              </form>
             </div>
-          )}
+
+            {/* ----- Sticky Concierge Sidebar (5 cols) ----- */}
+            <aside className="lg:col-span-5 lg:sticky lg:top-32">
+              <div className="rounded-2xl border border-deep-charcoal/15 bg-warm-ivory/60 p-8 sm:p-10">
+                {/* Live Dubai Time Header */}
+                <div className="flex items-center justify-between border-b border-deep-charcoal/15 pb-6">
+                  <div>
+                    <span className="block font-sans text-xs uppercase tracking-wider text-deep-charcoal/50">
+                      Atelier Local Time
+                    </span>
+                    <p className="mt-1 font-serif text-2xl text-deep-charcoal">
+                      Dubai, UAE (GMT+4)
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <span className="inline-flex items-center gap-2 rounded-full bg-champagne-gold/20 px-3 py-1 font-sans text-xs font-semibold text-deep-charcoal">
+                      <span className="h-1.5 w-1.5 rounded-full bg-champagne-gold animate-pulse" />
+                      {dubaiTime || "Active"}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Studio Photo */}
+                <div className="relative mt-6 aspect-[16/10] overflow-hidden rounded-xl border border-deep-charcoal/10">
+                  <Image
+                    src={currentStudio.image}
+                    alt={currentStudio.name}
+                    fill
+                    sizes="(max-width: 1024px) 100vw, 40vw"
+                    className="object-cover transition-transform duration-700 hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+                  <div className="absolute bottom-4 left-4 right-4 text-white">
+                    <span className="block font-sans text-[10px] uppercase tracking-widest text-champagne-gold font-semibold">
+                      {currentStudio.badge}
+                    </span>
+                    <p className="font-serif text-lg leading-tight mt-0.5">
+                      {currentStudio.name}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Studio Switcher Tabs - only if multiple studios */}
+                {STUDIOS.length > 1 && (
+                  <div className="mt-6 flex gap-1.5 border-b border-deep-charcoal/15 pb-4 overflow-x-auto">
+                    {STUDIOS.map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => setActiveStudio(s.id)}
+                        className={`rounded-full px-3.5 py-1.5 font-sans text-xs transition-colors duration-200 cursor-pointer whitespace-nowrap ${s.id === activeStudio
+                          ? "bg-deep-charcoal text-warm-ivory"
+                          : "bg-white/80 text-deep-charcoal/70 hover:bg-white hover:text-deep-charcoal"
+                          }`}
+                      >
+                        {s.district}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* Active Studio Details */}
+                <div className="mt-6 space-y-4 font-sans text-sm text-deep-charcoal/80">
+                  <div>
+                    <dt className="text-xs uppercase tracking-wider text-deep-charcoal/50">Address</dt>
+                    <dd className="mt-1 font-medium text-deep-charcoal">{currentStudio.address}</dd>
+                  </div>
+
+                  <div>
+                    <dt className="text-xs uppercase tracking-wider text-deep-charcoal/50">Hours</dt>
+                    <dd className="mt-1">{currentStudio.hours}</dd>
+                  </div>
+
+                  <div>
+                    <dt className="text-xs uppercase tracking-wider text-deep-charcoal/50">Valet &amp; Parking</dt>
+                    <dd className="mt-1 leading-relaxed">{currentStudio.valet}</dd>
+                  </div>
+
+                  <div className="pt-2 border-t border-deep-charcoal/15 flex items-center justify-between text-xs">
+                    <a
+                      href={currentStudio.mapUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                        currentStudio.mapQuery
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 font-semibold text-deep-charcoal hover:text-champagne-gold transition-colors"
+                    >
+                      <span>Open in Google Maps</span>
+                      <span aria-hidden="true">&rarr;</span>
+                    </a>
+
+                    <a
+                      href={PHONE_LINK}
+                      className="font-semibold text-deep-charcoal hover:text-champagne-gold transition-colors"
+                    >
+                      {currentStudio.phone}
+                    </a>
+                  </div>
+                </div>
+
+                {/* Digital & Social Channels */}
+                <div className="mt-6 pt-6 border-t border-deep-charcoal/15">
+                  <span className="block font-sans text-xs uppercase tracking-wider text-deep-charcoal/50 mb-3">
+                    Follow our Atelier
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <a
+                      href="https://www.instagram.com/richmaninteriorsuae/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-deep-charcoal/20 bg-white/60 px-3 py-1.5 font-sans text-xs font-medium text-deep-charcoal transition-colors hover:border-champagne-gold hover:text-champagne-gold hover:bg-white"
+                    >
+                      Instagram &rarr;
+                    </a>
+                    <a
+                      href="https://www.facebook.com/richmaninterior/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-deep-charcoal/20 bg-white/60 px-3 py-1.5 font-sans text-xs font-medium text-deep-charcoal transition-colors hover:border-champagne-gold hover:text-champagne-gold hover:bg-white"
+                    >
+                      Facebook &rarr;
+                    </a>
+                    <a
+                      href="https://www.youtube.com/@RichmanInterior"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-deep-charcoal/20 bg-white/60 px-3 py-1.5 font-sans text-xs font-medium text-deep-charcoal transition-colors hover:border-champagne-gold hover:text-champagne-gold hover:bg-white"
+                    >
+                      YouTube &rarr;
+                    </a>
+                  </div>
+                </div>
+
+                {/* Quick consultation promo */}
+                <div className="mt-8 rounded-xl bg-white p-5 border border-deep-charcoal/10 flex items-center justify-between">
+                  <div>
+                    <p className="font-serif text-base text-deep-charcoal font-medium">
+                      Looking for a 45-min design review?
+                    </p>
+                    <p className="font-sans text-xs text-deep-charcoal/60 mt-0.5">
+                      Free session with a senior designer
+                    </p>
+                  </div>
+                  <Link
+                    href="/consultation"
+                    className="shrink-0 rounded-full bg-deep-charcoal px-4 py-2 font-sans text-xs font-medium text-warm-ivory transition-colors hover:bg-champagne-gold hover:text-deep-charcoal"
+                  >
+                    Book Session
+                  </Link>
+                </div>
+              </div>
+            </aside>
+          </div>
         </div>
       </section>
 
