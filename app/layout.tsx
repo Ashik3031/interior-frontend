@@ -60,6 +60,19 @@ export default function RootLayout({
       lang="en"
       className={`${cormorant.variable} ${manrope.variable} h-full antialiased`}
     >
+      <head>
+        <script
+          async
+          src="https://www.googletagmanager.com/gtm.js?id=GTM-PH2XVLDC"
+        />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());`,
+          }}
+        />
+      </head>
       <body className="min-h-full bg-white text-[#171816] font-sans antialiased selection:bg-[#BE9B59] selection:text-[#171816] overflow-x-hidden">
         <NavigationProvider>
           <Navbar />

@@ -194,7 +194,7 @@ export async function POST(request: Request) {
               "",
               "RichMan Interiors",
               "The Tower Plaza Hotel — Office 2004 & 2003A, Sheikh Zayed Rd, Trade Center First, Dubai, UAE",
-              "Phone / WhatsApp: +971 52 193 4887 | Email: info@richmaninterior.ae",
+              "Phone / WhatsApp: +971 56 247 3284 | Email: info@richmaninterior.ae",
             ]
               .filter(Boolean)
               .join("\n"),

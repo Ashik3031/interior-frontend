@@ -135,10 +135,10 @@ export default function CookiePreferencesModal() {
                         {cat.badge && (
                           <span
                             className={`px-2.5 py-0.5 rounded-full text-[10px] font-sans uppercase tracking-widest font-semibold ${isRequired
-                                ? "bg-[#BE9B59]/20 text-[#BE9B59] border border-[#BE9B59]/40"
-                                : isEnabled
-                                  ? "bg-[#171816]/10 text-[#171816]"
-                                  : "bg-black/5 text-[#171816]/40"
+                              ? "bg-[#BE9B59]/20 text-[#BE9B59] border border-[#BE9B59]/40"
+                              : isEnabled
+                                ? "bg-[#171816]/10 text-[#171816]"
+                                : "bg-black/5 text-[#171816]/40"
                               }`}
                           >
                             {cat.badge}
@@ -228,11 +228,11 @@ export default function CookiePreferencesModal() {
           <div className="text-xs text-[#171816]/60 font-sans">
             Read our full privacy disclosures in our{" "}
             <Link
-              href="/cookie-policy"
+              href="/privacy-policy"
               onClick={closePreferences}
               className="text-[#BE9B59] underline hover:text-[#171816] transition-colors"
             >
-              Cookie Policy
+              Privacy Policy
             </Link>
             .
           </div>

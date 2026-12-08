@@ -37,12 +37,12 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/privacy",
-        destination: "/cookie-policy",
+        destination: "/privacy-policy",
         permanent: true,
       },
       {
-        source: "/privacy-policy",
-        destination: "/cookie-policy",
+        source: "/cookie-policy",
+        destination: "/privacy-policy",
         permanent: true,
       },
     ];

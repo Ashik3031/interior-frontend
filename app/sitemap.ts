@@ -50,7 +50,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.6,
     },
     {
-      url: `${SITE_URL}/cookie-policy`,
+      url: `${SITE_URL}/privacy-policy`,
       lastModified: currentDate,
       changeFrequency: "yearly",
       priority: 0.3,

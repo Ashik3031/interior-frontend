@@ -19,8 +19,8 @@ const CONSULTATION_HERO_BG =
 // Consultation submission endpoint
 const SUBMIT_ENDPOINT = "/api/consultation";
 
-const PHONE_DISPLAY = "+971 52 193 4887";
-const PHONE_LINK = "tel:+971521934887";
+const PHONE_DISPLAY = "+971 56 247 3284";
+const PHONE_LINK = "tel:+971562473284";
 
 const PROPERTY_TYPES = [
   "Complete Turnkey Fit-Out",
@@ -764,7 +764,7 @@ export default function ConsultationPage() {
                   <span>
                     I agree that RichMan Interiors may contact me about this request. Your
                     details are used only for this consultation (see our{" "}
-                    <Link href="/cookie-policy" className="underline underline-offset-4">
+                    <Link href="/privacy-policy" className="underline underline-offset-4">
                       privacy policy
                     </Link>
                     ).

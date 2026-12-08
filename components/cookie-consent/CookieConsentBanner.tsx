@@ -25,10 +25,10 @@ export default function CookieConsentBanner() {
           <p className="font-sans text-xs text-[#171816]/80 leading-relaxed font-light">
             We use cookies to refine your browsing experience and analyze site traffic. Read our{" "}
             <Link
-              href="/cookie-policy"
+              href="/privacy-policy"
               className="underline underline-offset-4 text-[#171816] hover:text-[#BE9B59] transition-colors"
             >
-              Cookie Policy
+              Privacy Policy
             </Link>
             .
           </p>

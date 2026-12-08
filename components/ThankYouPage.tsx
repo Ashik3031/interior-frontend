@@ -8,8 +8,8 @@ import { useSearchParams } from "next/navigation";
 const THANK_YOU_HERO_BG =
   "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=2400&q=85";
 
-const PHONE_DISPLAY = "+971 52 193 4887";
-const PHONE_LINK = "tel:+971521934887";
+const PHONE_DISPLAY = "+971 56 247 3284";
+const PHONE_LINK = "tel:+971562473284";
 const EMAIL_ADDRESS = "info@richmaninterior.ae";
 const EMAIL_LINK = "mailto:info@richmaninterior.ae";
 

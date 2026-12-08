@@ -200,7 +200,7 @@ export function buildBrandedEmailHtml({
               The Tower Plaza Hotel — Office 2004 &amp; 2003A, Sheikh Zayed Rd, Trade Center First, Dubai, UAE
             </p>
             <p style="margin:8px 0 0;font-size:12.5px;line-height:1.6;color:#6B675E;">
-              <a href="tel:+971521934887" style="color:#171816;text-decoration:none;">+971 52 193 4887</a>
+              <a href="tel:+971562473284" style="color:#171816;text-decoration:none;">+971 56 247 3284</a>
               <span style="color:#C9C1B3;padding:0 8px;">|</span>
               <a href="mailto:info@richmaninterior.ae" style="color:#171816;text-decoration:none;">info@richmaninterior.ae</a>
               <span style="color:#C9C1B3;padding:0 8px;">|</span>

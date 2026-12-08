@@ -246,7 +246,7 @@ function BookModal({ open, onClose }: { open: boolean; onClose: () => void }) {
                         <label className="block"><span className="era-eyebrow">Email:</span><input required type="email" name="email" className={f} /></label>
                         <label className="block"><span className="era-eyebrow">Phone:</span><input required type="tel" name="phone" className={f} /></label>
                         <label className="block"><span className="era-eyebrow">Message:</span><textarea name="message" rows={3} className={f} /></label>
-                        <p className="text-xs opacity-60">By submitting, you agree to our <Link className="era-link" href="/cookie-policy">Privacy &amp; Cookie policy</Link>,</p>
+                        <p className="text-xs opacity-60">By submitting, you agree to our <Link className="era-link" href="/privacy-policy">Privacy Policy</Link>,</p>
                         <button type="submit" disabled={status === "sending"} className="w-full bg-[#1D1B18] py-4 text-sm text-[#FAF8F5] transition-opacity hover:opacity-85 disabled:opacity-50">
                             {status === "sending" ? "Sending…" : "Submit"}
                         </button>
@@ -364,7 +364,7 @@ export default function Apartments() {
                 <footer className="mx-auto max-w-[1600px] px-5 py-16 md:px-10">
                     <div className="grid gap-12 md:grid-cols-3">
                         <div>
-                            <a href="tel:+971521934887" className={`era-link ${SERIF} text-3xl`}>+971 52 193 4887</a>
+                            <a href="tel:+971562473284" className={`era-link ${SERIF} text-3xl`}>+971 56 247 3284</a>
                             <div className="mt-6 flex flex-wrap gap-4 text-sm">
                                 <a className="era-link" href="https://www.instagram.com/richmaninteriorsuae/" target="_blank" rel="noopener noreferrer">Instagram</a>
                                 <a className="era-link" href="https://www.facebook.com/richmaninterior/" target="_blank" rel="noopener noreferrer">Facebook</a>
@@ -380,7 +380,7 @@ export default function Apartments() {
                     </div>
                     <div className="mt-16 flex flex-wrap justify-between gap-4 border-t border-[#1D1B18]/15 pt-6 text-xs opacity-70">
                         <span>©2026 RichMan Interiors. All rights reserved</span>
-                        <span className="flex gap-3"><Link className="era-link" href="/cookie-policy">Privacy &amp; Cookie policy</Link></span>
+                        <span className="flex gap-3"><Link className="era-link" href="/privacy-policy">Privacy Policy</Link></span>
                         <span>Dubai, UAE</span>
                     </div>
                 </footer>

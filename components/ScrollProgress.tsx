@@ -100,7 +100,8 @@ export default function ScrollProgress({ onSectionChange }: ScrollProgressProps)
       lowerPath.startsWith("/portfolio") ||
       lowerPath.startsWith("/contact") ||
       lowerPath.startsWith("/consultation") ||
-      lowerPath.startsWith("/thank-you");
+      lowerPath.startsWith("/thank-you") ||
+      lowerPath.startsWith("/privacy-policy");
 
     let detectedTheme: "dark" | "light" = isDefaultLightPage ? "light" : "dark";
     let activeSectionId =

@@ -14,8 +14,8 @@ import { THANK_YOU_STORAGE_KEY } from "./ThankYouPage";
 const CONTACT_HERO_BG =
   "https://res.cloudinary.com/dugtxybef/image/upload/v1795689477/Sunlit_Coastal_Marble_Kitchen_lkprf8.png";
 
-const PHONE_DISPLAY = "+971 52 193 4887";
-const PHONE_LINK = "tel:+971521934887";
+const PHONE_DISPLAY = "+971 56 247 3284";
+const PHONE_LINK = "tel:+971562473284";
 const EMAIL_CONCIERGE = "info@richmaninterior.ae";
 const EMAIL_LINK = "mailto:info@richmaninterior.ae";
 
@@ -46,7 +46,7 @@ const STUDIOS: StudioLocation[] = [
     district: "Trade Center First, Sheikh Zayed Rd",
     city: "Dubai, United Arab Emirates",
     hours: "Monday – Saturday: 9:00 AM – 7:00 PM (By appointment)",
-    phone: "+971 52 193 4887",
+    phone: "+971 56 247 3284",
     email: "info@richmaninterior.ae",
     valet: "The Tower Plaza Hotel VIP Valet & dedicated parking",
     mapQuery: "The+Tower+Plaza+Hotel+Dubai",
@@ -69,28 +69,28 @@ const DIRECT_CHANNELS = [
     scope: "Villa Estates, Penthouses & Private Residences",
     desc: "Direct partner oversight for signature residential commissions, turnkey renovations, and bespoke architectural interior architecture.",
     email: "info@richmaninterior.ae",
-    phone: "+971 52 193 4887",
+    phone: "+971 56 247 3284",
   },
   {
     role: "Technical & Fit-Out Director",
     scope: "MEP Execution, Municipality & Approvals",
     desc: "In-house engineering, Dubai Municipality / DDA / Civil Defence permit coordination, structural fit-out, and site execution.",
     email: "info@richmaninterior.ae",
-    phone: "+971 52 193 4887",
+    phone: "+971 56 247 3284",
   },
   {
     role: "Material & Joinery Procurement",
     scope: "Stone Quarries, French Oak & Bespoke Brass",
     desc: "Direct quarry sourcing in Carrara and Tivoli, European millwork, custom bronze casting, and master artisan trade partnerships.",
     email: "info@richmaninterior.ae",
-    phone: "+971 52 193 4887",
+    phone: "+971 56 247 3284",
   },
   {
     role: "Press & Communications",
     scope: "Monograph Publications & Media Inquiries",
     desc: "High-resolution architectural photography, press dossiers, editorial interviews, and design monograph features.",
     email: "info@richmaninterior.ae",
-    phone: "+971 52 193 4887",
+    phone: "+971 56 247 3284",
   },
 ];
 

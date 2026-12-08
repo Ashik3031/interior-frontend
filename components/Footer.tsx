@@ -86,7 +86,7 @@ export default function Footer() {
               </Link>
 
               <a
-                href="https://wa.me/971521934887"
+                href="https://wa.me/971562473284"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full text-xs tracking-[0.18em] font-medium uppercase text-[#171816] hover:text-[#BE9B59] border border-[#171816]/20 hover:border-[#BE9B59]/60 hover:bg-[#BE9B59]/5 transition-all duration-300"
@@ -287,10 +287,10 @@ export default function Footer() {
                 </a>
                 <p className="pt-1.5 flex flex-col gap-1">
                   <a
-                    href="tel:+971521934887"
+                    href="tel:+971562473284"
                     className="hover:text-[#BE9B59] transition-colors"
                   >
-                    +971 52 193 4887
+                    +971 56 247 3284
                   </a>
                   <a
                     href="mailto:info@richmaninterior.ae"
@@ -308,8 +308,8 @@ export default function Footer() {
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-center sm:text-left">
               <span>&copy; 2026 RichMan Interiors </span>
               <span className="hidden sm:inline text-[#171816]/20">•</span>
-              <Link href="/cookie-policy" className="hover:text-[#BE9B59] transition-colors">
-                Cookie Policy
+              <Link href="/privacy-policy" className="hover:text-[#BE9B59] transition-colors">
+                Privacy Policy
               </Link>
               <span className="hidden sm:inline text-[#171816]/20">•</span>
               <span className="hover:text-[#BE9B59] transition-colors cursor-pointer">

@@ -779,8 +779,8 @@ export default function AboutPage() {
                         <div>
                             <dt className="text-deep-charcoal/45">Phone</dt>
                             <dd className="mt-2 text-deep-charcoal">
-                                <a href="tel:+971521934887" className="hover:text-champagne-gold transition-colors">
-                                    +971 52 193 4887
+                                <a href="tel:+971562473284" className="hover:text-champagne-gold transition-colors">
+                                    +971 56 247 3284
                                 </a>
                             </dd>
                         </div>
